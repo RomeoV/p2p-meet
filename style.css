@@ -38,7 +38,7 @@ button {
 }
 
 /* Icon-only buttons carry their text in aria-label, shown here as the tooltip. */
-button:is([aria-label], .copied) { position: relative; }
+button:is([aria-label], .copied) { position: relative; } /* anchors tooltip and badge */
 button:is([aria-label]:hover, [aria-label]:focus-visible, .copied)::after {
   content: attr(aria-label); position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0;
   padding: 3px 8px; border-radius: 6px; background: var(--text); color: var(--bg);
@@ -46,6 +46,15 @@ button:is([aria-label]:hover, [aria-label]:focus-visible, .copied)::after {
 }
 button.copied::after { content: 'Copied!'; }
 body:has(#menu:popover-open) #more::after { display: none; }
+
+/* Unread-message count on the chat button; empty means no badge. */
+.badge {
+  position: absolute; top: -6px; right: -6px; min-width: 1.4em; height: 1.4em; padding-inline: .3em;
+  display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--bg);
+  background: var(--danger); color: #fff; font-size: .7rem; line-height: 1;
+  transition: scale .2s; @starting-style { scale: 0; }
+  &:empty { display: none; }
+}
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .row { display: flex; gap: .5em; & input { flex: 1; min-width: 0; } }
 .note { color: var(--muted); font-size: .9em; margin: 0; }
@@ -94,7 +103,9 @@ body:has(#menu:popover-open) #more::after { display: none; }
   @container (max-height: 120px) { & span { font-size: .7em; inset: auto auto 4px 4px; } }
 }
 
+#call:has(#chat[hidden]) { grid-template: "status" auto "grid" 1fr "nav" auto / 1fr; }
 #chat {
+  view-transition-name: chat;
   grid-area: chat; display: flex; flex-direction: column; min-height: 0;
   border-left: 1px solid var(--line); background: var(--surface);
 }

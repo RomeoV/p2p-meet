@@ -3,7 +3,7 @@
 import {readFileSync, writeFileSync} from 'node:fs'
 
 const names = ['mic', 'mic-off', 'video', 'video-off', 'link', 'copy', 'ellipsis', 'phone-off', 'pencil',
-  'eye', 'eye-off', 'info', 'send-horizontal', 'x', 'code']
+  'eye', 'eye-off', 'info', 'send-horizontal', 'x', 'code', 'message-square', 'message-square-off']
 const dir = new URL('../node_modules/lucide-static/', import.meta.url)
 const {version} = JSON.parse(readFileSync(new URL('package.json', dir), 'utf8'))
 const symbol = name => {

@@ -30,6 +30,7 @@ const ui = {
   preview: $('preview', HTMLVideoElement), previewNote: $('preview-note', HTMLElement),
   name: $('name', HTMLInputElement), join: $('join', HTMLButtonElement),
   status: $('status', HTMLElement), grid: $('grid', HTMLElement), messages: $('messages', HTMLElement),
+  chat: $('chat', HTMLElement), chatToggle: $('chat-toggle', HTMLButtonElement),
   chatForm: $('chat-form', HTMLFormElement), chatInput: $('chat-input', HTMLInputElement),
   mic: $('mic', HTMLButtonElement), cam: $('cam', HTMLButtonElement), copy2: $('copy2', HTMLButtonElement),
   leave: $('leave', HTMLButtonElement), menu: $('menu', HTMLElement),
@@ -169,9 +170,10 @@ ui.join.onclick = () => {
   }
   ui.hideSelf.onclick = () => {
     ui.menu.hidePopover()
-    animate(() => (me.el.hidden = !me.el.hidden))
-    setIcon(ui.hideSelf, me.el.hidden ? 'eye' : 'eye-off')
-    ui.hideSelf.lastElementChild?.replaceChildren(me.el.hidden ? 'Show self view' : 'Hide self view')
+    const hide = !me.el.hidden // decided now: animate() may apply the change later
+    animate(() => (me.el.hidden = hide))
+    setIcon(ui.hideSelf, hide ? 'eye' : 'eye-off')
+    ui.hideSelf.lastElementChild?.replaceChildren(hide ? 'Show self view' : 'Hide self view')
   }
 
   names.onChange((name, {userId, self}) => {
@@ -196,14 +198,29 @@ ui.join.onclick = () => {
     console.warn(e)
   })
 
-  // Chat over the encrypted data channel; nothing is stored.
+  // Chat over the encrypted data channel; nothing is stored. While hidden, the button counts new messages.
   const chat = room.makeAction('chat')
+  let unread = 0, chatHidden = false // state lives here, not in the DOM: animate() may apply it later
+  const badge = /** @type {HTMLElement} */ (ui.chatToggle.querySelector('.badge'))
+  /** @param {boolean} hidden */
+  const syncChatButton = hidden => {
+    badge.textContent = unread ? String(Math.min(unread, 99)) : ''
+    setIcon(ui.chatToggle, hidden ? 'message-square' : 'message-square-off',
+      !hidden ? 'Hide chat' : unread ? `Show chat (${unread} new)` : 'Show chat')
+  }
+  ui.chatToggle.onclick = () => {
+    const hide = chatHidden = !chatHidden
+    animate(() => (ui.chat.hidden = hide))
+    unread = 0
+    syncChatButton(hide)
+  }
   /** @param {string} who @param {string} text */
   const post = (who, text) => {
     const li = document.createElement('li')
     li.append(Object.assign(document.createElement('b'), {textContent: who + ': '}), text)
     ui.messages.append(li)
     li.scrollIntoView({block: 'nearest'})
+    if (chatHidden) { unread++; syncChatButton(true) }
   }
   chat.onMessage((text, {userId}) => { if (typeof text === 'string') post(nameOf(userId), text.slice(0, 2000)) })
   ui.chatForm.onsubmit = e => {
