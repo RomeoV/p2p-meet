@@ -82,6 +82,12 @@ const getMedia = async () => {
   ui.previewNote.textContent = "We couldn't use your camera or microphone. You can still join, watch and chat."
   return new MediaStream()
 }
+// Relay for networks that block direct calls (hotel and office Wi-Fi). Metered's free plan: the key is
+// public by design and can only use up its quota, never cost money. Unreachable relay → direct only.
+const relay = 'https://romeov.metered.live/api/v1/turn/credentials?apiKey=bff460fbcb6198a0f24b0f788d09203fb436'
+/** @type {Promise<import('./vendor/trystero.mjs').TurnServerConfig[] | undefined>} */
+const turnConfig = net.getMedia ? Promise.resolve(undefined) // mock: stay offline
+  : fetch(relay, {signal: AbortSignal.timeout(5000)}).then(r => r.json()).catch(() => undefined)
 const local = await (net.getMedia ?? getMedia)()
 ui.preview.srcObject = local
 
@@ -137,7 +143,7 @@ toggle(ui.mic, 'audio', ['mic', 'Mute'], ['mic-off', 'Unmute'])
 toggle(ui.cam, 'video', ['video', 'Turn camera off'], ['video-off', 'Turn camera on'])
 ui.join.disabled = false // ready: network module and camera are loaded
 
-ui.join.onclick = () => {
+ui.join.onclick = async () => {
   const myName = ui.name.value.trim() || 'Guest'
   localStorage.setItem('name', myName)
   ui.lobby.hidden = true
@@ -147,11 +153,13 @@ ui.join.onclick = () => {
   me.video.srcObject = local
   me.label.textContent = `${myName} (you)`
 
-  const room = net.joinRoom({appId: 'serverless-p2p-meet/v1', password: key, identity: 'none', maxUsers: 6}, roomId)
+  const room = net.joinRoom({appId: 'serverless-p2p-meet/v1', password: key, identity: 'none', maxUsers: 6, turnConfig: await turnConfig}, roomId)
   const names = room.makeUserState('name', '')
   names.set(myName)
   /** @param {string} id */
   const nameOf = id => names.get(id) || 'Someone'
+  /** @type {Map<string, string>} peerId (one connection) -> userId (one person, keys names and tiles) */
+  const users = new Map()
   const updateStatus = () => say(tiles.size > 1 ? '' : 'Waiting for others to join. Send them the link.')
   updateStatus()
 
@@ -180,17 +188,18 @@ ui.join.onclick = () => {
     if (!self && tiles.has(userId)) tile(userId).label.textContent = name ?? ''
   }, {replay: true})
   room.onPeerJoin(({peerId, userId}) => {
+    users.set(peerId, userId)
     tile(userId).label.textContent = nameOf(userId)
     if (local.getTracks().length) room.addStream(local, {target: peerId})
     updateStatus()
   }, {replay: true})
   room.onPeerLeave(({userId}) => { dropTile(userId); updateStatus() })
-  room.onPeerStream((stream, {userId}) => (tile(userId).video.srcObject = stream))
+  room.onPeerStream((stream, {userId}) => { tile(userId).video.srcObject = stream; updateStatus() }) // clears a stale error
 
   // R7: every failure is one plain sentence and one action.
   room.onError(e => {
     const msg = {
-      'peer-connect-failed': `Can't reach ${'peerId' in e && e.peerId ? nameOf(e.peerId) : 'someone'} from this network. Try another Wi-Fi or a phone hotspot.`,
+      'peer-connect-failed': `Can't reach ${'peerId' in e && e.peerId ? nameOf(users.get(e.peerId) ?? '') : 'someone'} from this network. Try another Wi-Fi or a phone hotspot.`,
       'relay-failed': "Can't reach the meeting right now. Check your internet connection.",
       'room-full': 'This meeting is full.',
     }[/** @type {string} */ (e.code)]

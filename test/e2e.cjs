@@ -9,6 +9,7 @@ const {chromium} = require('playwright')
   const relay = url => relays.get(url) ?? relays.set(url, {subs: new Set(), events: []}).get(url)
   const match = (f, ev) => (!f.kinds || f.kinds.includes(ev.kind)) && (!f['#x'] || ev.tags.some(t => t[0]==='x' && f['#x'].includes(t[1])))
   const ctx = async () => { const c = await b.newContext({permissions: ['camera','microphone','clipboard-read','clipboard-write']}); const p = await c.newPage();
+    await p.route(/metered\.live/, r => r.fulfill({json: []})) // TURN credentials: none, direct only
     await p.routeWebSocket(/^wss:/, ws => {
       const r = relay(ws.url()), mine = new Map()
       ws.onMessage(raw => {

@@ -6,7 +6,7 @@ Video, audio and chat for 2–6 people; no accounts, no install, no server we ru
 - **Link** = page URL + `#roomId.key`. The fragment never reaches the host.
 - **Signaling**: [Trystero](https://github.com/dmotz/trystero) 0.27.0 over public Nostr relays, encrypted with the room key.
   Vendored and pinned in `vendor/` (bundled with esbuild, MIT, see `vendor/trystero-LICENSE`) so no CDN is trusted.
-- **Media/chat**: WebRTC mesh, DTLS-SRTP, directly between browsers. Public STUN only, no TURN.
+- **Media/chat**: WebRTC mesh, DTLS-SRTP, directly between browsers. Public STUN, plus a [Metered](https://www.metered.ca) TURN relay (free plan) for networks that block direct connections, such as hotel Wi-Fi. The relay only forwards encrypted media.
 
 Files: `index.html`, `style.css`, `app.js`, `mock.js`, `icons.svg`, `vendor/`. Served as-is: no build step.
 
