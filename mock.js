@@ -1,6 +1,6 @@
 // Mock network for UI work and tests: open the page with ?mock (2 peers) or ?mock=5.
 // No relays, no camera prompt. Implements the MeetRoom slice of Trystero's Room (see app.js), checked by tsc.
-// Drive it from devtools: mock.join('Dana'), mock.rename('Al'), mock.say('hi'), mock.leave(), mock.fail('relay-failed')
+// Drive it from devtools: mock.join('Dana'), mock.rename('Al'), mock.say('hi'), mock.leave(), mock.relay(), mock.fail('relay-failed')
 
 /**
  * @typedef {import('./app.js').MeetRoom} MeetRoom
@@ -61,6 +61,12 @@ export const joinRoom = () => {
   const values = new Map([['self', '']]) // userId -> display name: app.js's only user state
   const names = hub(h => values.forEach((v, id) => h(v, {userId: id, self: id === 'self'})))
   const joins = hub(h => peers.forEach(id => h(ctx(id))))
+  /** @type {Set<string>} */
+  const relayed = new Set()
+  /** A connection whose stats say whether it goes through the relay, as app.js reads them. @param {string} id */
+  const fakeConnection = id => /** @type {RTCPeerConnection} */ (/** @type {unknown} */ ({getStats: async () => new Map(Object.entries({
+    t: {type: 'transport', selectedCandidatePairId: 'p'}, p: {localCandidateId: 'l'}, l: {candidateType: relayed.has(id) ? 'relay' : 'host'},
+  }))}))
   const leaves = hub(), streams = hub(), errors = hub(), chats = hub()
 
   /** @satisfies {Pick<import('./vendor/trystero.mjs').UserState<string>, 'get' | 'set' | 'onChange'>} */
@@ -87,6 +93,7 @@ export const joinRoom = () => {
     },
     /** @param {string} name */
     rename: (name, id = first()) => { values.set(id, name); names.emit(name, {userId: id, self: false}) },
+    relay: (on = true, id = first()) => void (on ? relayed.add(id) : relayed.delete(id)),
     leave: (id = [...peers].at(-1) ?? '') => peers.delete(id) && leaves.emit(ctx(id)),
     /** @param {string} text */
     say: (text, id = first()) => chats.emit(text, ctx(id)),
@@ -101,6 +108,7 @@ export const joinRoom = () => {
   return {
     ...loose,
     addStream: async () => {},
+    getPeers: () => Object.fromEntries([...peers].map(id => [id, {userId: id, connection: fakeConnection(id), direct: true, hops: 0, roles: []}])),
     leave: async () => peers.forEach(id => mock.leave(id)),
     onPeerJoin: joins.on, onPeerLeave: leaves.on, onPeerStream: streams.on, onError: errors.on,
   }

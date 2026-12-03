@@ -4,7 +4,7 @@
 /**
  * The slice of Trystero that this app uses. mock.js implements the same, and tsc checks both.
  * @typedef {import('./vendor/trystero.mjs').Room} Room
- * @typedef {Pick<Room, 'makeUserState' | 'makeAction' | 'addStream' | 'leave'
+ * @typedef {Pick<Room, 'makeUserState' | 'makeAction' | 'addStream' | 'leave' | 'getPeers'
  *   | 'onPeerJoin' | 'onPeerLeave' | 'onPeerStream' | 'onError'>} MeetRoom
  * @typedef {{
  *   joinRoom: (config: import('./vendor/trystero.mjs').NostrRoomConfig, roomId: string) => MeetRoom,
@@ -196,6 +196,21 @@ ui.join.onclick = async () => {
   room.onPeerLeave(({userId}) => { dropTile(userId); updateStatus() })
   room.onPeerStream((stream, {userId}) => { tile(userId).video.srcObject = stream; updateStatus() }) // clears a stale error
 
+  // A yellow dot on a tile means that call goes through the TURN relay rather than directly.
+  /** @param {RTCPeerConnection} pc */
+  const isRelayed = async pc => {
+    const r = await pc.getStats(), all = [...r.values()]
+    const pair = r.get(all.find(s => s.type === 'transport')?.selectedCandidatePairId) // Chrome, Safari
+      ?? all.find(s => s.type === 'candidate-pair' && s.selected) // Firefox
+    return [pair?.localCandidateId, pair?.remoteCandidateId].some(id => r.get(id)?.candidateType === 'relay')
+  }
+  const checkRelays = setInterval(() => Object.values(room.getPeers()).forEach(async ({userId, connection}) => {
+    const t = tiles.get(userId), relayed = !!connection && await isRelayed(connection).catch(() => false)
+    t?.el.classList.toggle('relayed', relayed)
+    t?.label.toggleAttribute('title', relayed)
+    if (relayed) t?.label.setAttribute('title', 'Connected through a relay: this network blocks direct calls')
+  }), 3000)
+
   // R7: every failure is one plain sentence and one action.
   room.onError(e => {
     const msg = {
@@ -241,7 +256,7 @@ ui.join.onclick = async () => {
     ui.chatInput.value = ''
   }
 
-  const leave = () => void room.leave()
+  const leave = () => { clearInterval(checkRelays); void room.leave() }
   addEventListener('pagehide', leave)
   ui.leave.onclick = () => {
     leave()

@@ -33,6 +33,7 @@ const out = process.argv[2] ?? 'shots'
           await p.hover('#chat-toggle'); await settle(); await p.screenshot({path: `${name}-chat-hidden.png`})
           console.log(layout, scheme, 'chat button:', await p.getAttribute('#chat-toggle', 'aria-label'))
           await p.click('#chat-toggle')
+          await p.evaluate(() => mock.relay()); await p.waitForTimeout(3500); await p.screenshot({path: `${name}-relayed.png`})
           await p.click('#more'); await p.click('#menu [command=show-modal]'); await settle(); await p.screenshot({path: `${name}-about.png`})
         }
         await c.close()
