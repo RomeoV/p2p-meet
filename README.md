@@ -19,5 +19,5 @@ To test by hand on one machine, use two separate browser windows (camera access 
 
 ## Deploy
 
-`.github/workflows/pages.yml` publishes the repo root on push to `main` (or run it manually).
-One-time: Settings → Pages → Source: **GitHub Actions**. Pages on a private repo needs a paid plan.
+GitHub Pages, "Deploy from a branch": `main`, `/` (root). Every push to `main` is live within a minute.
+`.nojekyll` makes Pages serve the files as-is.
