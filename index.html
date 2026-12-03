@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Meet</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <section id="lobby">
+    <h1>Your meeting is ready</h1>
+    <p>Send this link to the people you want to talk to.</p>
+    <div class="row"><input id="link" readonly><button id="copy">Copy link</button></div>
+    <video id="preview" autoplay muted playsinline></video>
+    <p id="preview-note" class="note"></p>
+    <div class="row"><input id="name" placeholder="Your name" maxlength="40"><button id="join" class="primary">Join</button></div>
+    <p class="note"><a href="./">Start a different meeting</a></p>
+  </section>
+
+  <section id="call" hidden>
+    <p id="status" class="note"></p>
+    <div id="grid"></div>
+    <aside id="chat">
+      <ol id="messages"></ol>
+      <form id="chat-form"><input id="chat-input" placeholder="Message everyone" autocomplete="off"></form>
+    </aside>
+    <nav>
+      <button id="mic">Mute</button>
+      <button id="cam">Camera off</button>
+      <button id="copy2">Copy link</button>
+      <button id="leave" class="danger">Leave</button>
+    </nav>
+  </section>
+</body>
+</html>
