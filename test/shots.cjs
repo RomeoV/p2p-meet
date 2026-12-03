@@ -27,6 +27,8 @@ const out = process.argv[2] ?? 'shots'
           await p.fill('#new-name', 'Romeo'); await p.click('#rename-dialog .primary')
           await p.click('.tile:nth-child(2)'); await settle(); await p.screenshot({path: `${name}-main.png`})
           await p.click('#more'); await p.click('#hide-self'); await settle(); await p.screenshot({path: `${name}-hidden-self.png`})
+          await p.click('#mic'); await p.hover('#mic'); await settle(); await p.screenshot({path: `${name}-muted-tooltip.png`})
+          await p.click('#more'); await p.click('#menu [command=show-modal]'); await settle(); await p.screenshot({path: `${name}-about.png`})
         }
         await c.close()
       }

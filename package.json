@@ -1,0 +1,21 @@
+{
+  "name": "p2p-meet",
+  "private": true,
+  "type": "module",
+  "description": "Dev tooling only: the site itself is static files with no build step.",
+  "scripts": {
+    "check": "tsc",
+    "serve": "python3 -m http.server 8123",
+    "test": "node test/e2e.cjs",
+    "shots": "node test/shots.cjs",
+    "icons": "node scripts/icons.mjs",
+    "vendor": "esbuild node_modules/trystero/dist/index.mjs --bundle --format=esm --minify --target=es2022 --legal-comments=inline --outfile=vendor/trystero.mjs && cp node_modules/trystero/LICENSE vendor/trystero-LICENSE"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "lucide-static": "1.86.0",
+    "playwright": "1.63.0",
+    "trystero": "0.27.0",
+    "typescript": "7.0.2"
+  }
+}

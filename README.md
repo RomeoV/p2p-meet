@@ -8,13 +8,23 @@ Video, audio and chat for 2–6 people; no accounts, no install, no server we ru
   Vendored and pinned in `vendor/` (bundled with esbuild, MIT, see `vendor/trystero-LICENSE`) so no CDN is trusted.
 - **Media/chat**: WebRTC mesh, DTLS-SRTP, directly between browsers. Public STUN only, no TURN.
 
-Files: `index.html`, `style.css`, `app.js`, `mock.js`, `vendor/`. Vanilla ES modules and modern CSS, no build step.
+Files: `index.html`, `style.css`, `app.js`, `mock.js`, `icons.svg`, `vendor/`. Served as-is: no build step.
+
+- **Types**: plain JS with JSDoc, checked by TypeScript in strict mode (`npm run check`). The interface between the
+  app and the network (`MeetRoom` in `app.js`) is a slice of Trystero's own types, and `mock.js` is checked against it.
+- **Standards over libraries**: `popover`, `<dialog>` with `commandfor`, View Transitions, `@starting-style`,
+  CSS nesting, `light-dark()`, `:has()`, container queries, anchor positioning.
+- **Icons**: [Lucide](https://lucide.dev) (ISC) in one SVG sprite, `npm run icons` to regenerate. Icon-only
+  buttons put their text in `aria-label`, which is also the tooltip.
+- **Vendored Trystero**: `npm run vendor` rebuilds `vendor/trystero.mjs` from the version pinned in `package.json`.
 
 ## Run locally
 
-    python3 -m http.server 8123   # then open http://localhost:8123/
-    node test/e2e.cjs             # two fake-camera browsers, fake relay, checks video+chat+leave
-    node test/shots.cjs           # screenshots (desktop/phone × light/dark × 1/2/5 peers) into shots/
+    npm install                   # dev tools only: typescript, playwright, esbuild, icon and type sources
+    npm run serve                 # then open http://localhost:8123/
+    npm run check                 # type check
+    npm test                      # two fake-camera browsers, fake relay, checks video+chat+leave
+    npm run shots                 # screenshots (desktop/phone × light/dark × 1/2/5 peers) into shots/
 
 **Mock mode** for UI work: open `http://localhost:8123/?mock` (or `?mock=5`). `mock.js` replaces
 Trystero and the camera with fake peers in the page. Drive it from the devtools console:
