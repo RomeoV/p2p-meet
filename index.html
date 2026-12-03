@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
   <title>Meet</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
@@ -15,12 +16,12 @@
     <div class="row"><input id="link" readonly><button id="copy">Copy link</button></div>
     <video id="preview" autoplay muted playsinline></video>
     <p id="preview-note" class="note"></p>
-    <div class="row"><input id="name" placeholder="Your name" maxlength="40"><button id="join" class="primary">Join</button></div>
+    <div class="row"><input id="name" placeholder="Your name" maxlength="40"><button id="join" class="primary" disabled>Join</button></div>
     <p class="note"><a href="./">Start a different meeting</a></p>
   </section>
 
   <section id="call" hidden>
-    <p id="status" class="note"></p>
+    <p id="status" class="note" role="status"></p>
     <div id="grid"></div>
     <aside id="chat">
       <ol id="messages"></ol>

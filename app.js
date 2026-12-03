@@ -1,8 +1,12 @@
 // Serverless P2P Meet — MWE. Trystero finds peers over public Nostr relays
 // (signaling encrypted with the room key); WebRTC carries media peer-to-peer.
-import {joinRoom} from './vendor/trystero-0.27.0.mjs'
-
 const $ = id => document.getElementById(id)
+$('name').value = localStorage.getItem('name') ?? '' // before any await, so typing isn't overwritten
+
+// ?mock swaps the network for mock.js (fake peers and camera) for UI work and tests.
+const mocked = new URLSearchParams(location.search).has('mock')
+const {joinRoom, getMedia: mockMedia} = await import(mocked ? './mock.js' : './vendor/trystero-0.27.0.mjs')
+
 const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const random = n => b64url(crypto.getRandomValues(new Uint8Array(n)))
 const say = text => ($('status').textContent = text)
@@ -32,9 +36,8 @@ const getMedia = async () => {
   $('preview-note').textContent = "We couldn't use your camera or microphone. You can still join, watch and chat."
   return new MediaStream()
 }
-const local = await getMedia()
+const local = await (mockMedia ?? getMedia)()
 $('preview').srcObject = local
-$('name').value = localStorage.getItem('name') ?? ''
 
 // Tiles keyed by userId; 'me' is the local one.
 const tiles = new Map()
@@ -59,6 +62,7 @@ const toggle = (btn, kind, on, off) => btn.onclick = () => {
 }
 toggle($('mic'), 'audio', 'Mute', 'Unmute')
 toggle($('cam'), 'video', 'Camera off', 'Camera on')
+$('join').disabled = false // ready: network module and camera are loaded
 
 $('join').onclick = () => {
   const myName = $('name').value.trim() || 'Guest'
@@ -107,7 +111,7 @@ $('join').onclick = () => {
     const li = document.createElement('li')
     li.append(Object.assign(document.createElement('b'), {textContent: who + ': '}), text)
     $('messages').append(li)
-    li.scrollIntoView()
+    li.scrollIntoView({block: 'nearest'})
   }
   chat.onMessage((text, {userId}) => typeof text === 'string' && post(nameOf(userId), text.slice(0, 2000)))
   $('chat-form').onsubmit = e => {

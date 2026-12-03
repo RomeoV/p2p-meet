@@ -8,12 +8,17 @@ Video, audio and chat for 2–6 people; no accounts, no install, no server we ru
   Vendored and pinned in `vendor/` (bundled with esbuild, MIT, see `vendor/trystero-LICENSE`) so no CDN is trusted.
 - **Media/chat**: WebRTC mesh, DTLS-SRTP, directly between browsers. Public STUN only, no TURN.
 
-Files: `index.html`, `style.css`, `app.js` (~130 lines), `vendor/`.
+Files: `index.html`, `style.css`, `app.js`, `mock.js`, `vendor/`. Vanilla ES modules and modern CSS, no build step.
 
 ## Run locally
 
     python3 -m http.server 8123   # then open http://localhost:8123/
     node test/e2e.cjs             # two fake-camera browsers, fake relay, checks video+chat+leave
+    node test/shots.cjs           # screenshots (desktop/phone × light/dark × 1/2/5 peers) into shots/
+
+**Mock mode** for UI work: open `http://localhost:8123/?mock` (or `?mock=5`). `mock.js` replaces
+Trystero and the camera with fake peers in the page. Drive it from the devtools console:
+`mock.join('Dana')`, `mock.say('hi')`, `mock.leave()`, `mock.fail('relay-failed')`.
 
 To test by hand on one machine, use two separate browser windows (camera access needs `localhost` or HTTPS).
 
