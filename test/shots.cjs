@@ -20,6 +20,14 @@ const out = process.argv[2] ?? 'shots'
         await p.waitForFunction(n => [...document.querySelectorAll('.tile video')].filter(v => v.videoWidth).length > n, peers)
         await p.evaluate(() => { mock.say('Hi! Can you hear me?'); mock.fail() })
         await p.screenshot({path: `${name}-call.png`})
+        if (peers === 2) { // interactions: more menu, rename dialog, main video, hidden self view
+          const settle = () => p.waitForTimeout(400)
+          await p.click('#more'); await settle(); await p.screenshot({path: `${name}-menu.png`})
+          await p.click('#rename'); await settle(); await p.screenshot({path: `${name}-rename.png`})
+          await p.fill('#new-name', 'Romeo'); await p.click('#rename-dialog .primary')
+          await p.click('.tile:nth-child(2)'); await settle(); await p.screenshot({path: `${name}-main.png`})
+          await p.click('#more'); await p.click('#hide-self'); await settle(); await p.screenshot({path: `${name}-hidden-self.png`})
+        }
         await c.close()
       }
   await b.close()

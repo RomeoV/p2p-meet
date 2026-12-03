@@ -39,19 +39,31 @@ const getMedia = async () => {
 const local = await (mockMedia ?? getMedia)()
 $('preview').srcObject = local
 
-// Tiles keyed by userId; 'me' is the local one.
+// Layout changes animate via View Transitions where supported; otherwise they just happen.
+// A transition interrupted by the next one still applies its change; only the animation is dropped.
+const animate = change => document.startViewTransition ? document.startViewTransition(change).ready.catch(() => {}) : change()
+
+// Tiles keyed by userId; 'me' is the local one. Click a tile to make it the main video.
 const tiles = new Map()
+let tileCount = 0
 const tile = id => {
   if (!tiles.has(id)) {
     const el = document.createElement('div')
     el.className = 'tile' + (id === 'me' ? ' me' : '')
     el.innerHTML = '<video autoplay playsinline></video><span></span>'
-    $('grid').append(el)
+    el.style.viewTransitionName = `tile-${tileCount++}`
+    el.onclick = () => animate(() => {
+      const wasMain = el.classList.contains('main')
+      tiles.forEach(t => t.classList.remove('main'))
+      el.classList.toggle('main', !wasMain)
+    })
     tiles.set(id, el)
+    $('grid').append(el) // synchronously (entry animates in CSS), so the video is in the page before it plays
   }
   return tiles.get(id)
 }
-const dropTile = id => { tiles.get(id)?.remove(); tiles.delete(id) }
+const show = (id, stream) => (tile(id).querySelector('video').srcObject = stream)
+const dropTile = id => { const el = tiles.get(id); tiles.delete(id); el && animate(() => el.remove()) }
 
 const toggle = (btn, kind, on, off) => btn.onclick = () => {
   const tracks = local.getTracks().filter(t => t.kind === kind)
@@ -71,13 +83,33 @@ $('join').onclick = () => {
   $('call').hidden = false
 
   const me = tile('me')
-  me.querySelector('video').srcObject = local
   me.querySelector('video').muted = true
+  show('me', local)
   me.querySelector('span').textContent = `${myName} (you)`
 
   const room = joinRoom({appId: 'serverless-p2p-meet/v1', password: key, identity: 'none', maxUsers: 6}, roomId)
   const names = room.makeUserState('name', '')
   names.set(myName)
+
+  // More menu: change name, hide self view.
+  $('rename').onclick = () => {
+    $('menu').hidePopover()
+    $('new-name').value = names.get() || myName
+    $('rename-dialog').showModal()
+  }
+  $('rename-dialog').onclose = () => {
+    const name = $('new-name').value.trim()
+    if ($('rename-dialog').returnValue !== 'ok' || !name) return
+    names.set(name)
+    localStorage.setItem('name', name)
+    me.querySelector('span').textContent = `${name} (you)`
+  }
+  $('hide-self').onclick = () => {
+    $('menu').hidePopover()
+    animate(() => (me.hidden = !me.hidden))
+    $('hide-self').textContent = me.hidden ? 'Show self view' : 'Hide self view'
+    $('hide-self').setAttribute('aria-pressed', String(me.hidden))
+  }
   const nameOf = id => names.get(id) || 'Someone'
   const updateStatus = () => say(tiles.size > 1 ? '' : 'Waiting for others to join. Send them the link.')
   updateStatus()
@@ -92,7 +124,7 @@ $('join').onclick = () => {
     updateStatus()
   }, {replay: true})
   room.onPeerLeave(({userId}) => { dropTile(userId); updateStatus() })
-  room.onPeerStream((stream, {userId}) => (tile(userId).querySelector('video').srcObject = stream))
+  room.onPeerStream((stream, {userId}) => show(userId, stream))
 
   // R7: every failure is one plain sentence and one action.
   room.onError(e => {

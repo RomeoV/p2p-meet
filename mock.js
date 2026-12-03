@@ -1,6 +1,6 @@
 // Mock network for UI work and tests: open the page with ?mock (2 peers) or ?mock=5.
 // No relays, no camera prompt. Implements only the slice of Trystero's Room that app.js uses.
-// Drive it from devtools: mock.join('Dana'), mock.say('hi'), mock.leave(), mock.fail('relay-failed')
+// Drive it from devtools: mock.join('Dana'), mock.rename('Al'), mock.say('hi'), mock.leave(), mock.fail('relay-failed')
 
 const cast = ['Alice', 'Bob', 'Chandra', 'Dana', 'Emeka', 'Fumiko', 'Gus']
 
@@ -40,7 +40,7 @@ export const joinRoom = () => {
 
   const values = new Map() // userId -> display name; app.js's only user state
   const nameState = {
-    get: id => values.get(id) ?? '',
+    get: (id = 'self') => values.get(id) ?? '',
     set: async v => values.set('self', v),
     onChange: listen('name', h => values.forEach((v, id) => h(v, {userId: id, self: id === 'self'}))),
   }
@@ -61,13 +61,13 @@ export const joinRoom = () => {
     join: (name = cast[n % cast.length]) => {
       const id = `mock-${n++}`
       peers.add(id)
-      values.set(id, name)
-      emit('name', name, {userId: id, self: false})
+      mock.rename(name, id)
       emit('join', ctx(id))
       setTimeout(() => emit('stream', fakeCamera(name), ctx(id)), 300)
       return id
     },
     leave: (id = [...peers].at(-1)) => peers.delete(id) && emit('leave', ctx(id)),
+    rename: (name, id = first()) => { values.set(id, name); emit('name', name, {userId: id, self: false}) },
     say: (text, id = first()) => emit('action:chat', text, ctx(id)),
     fail: (code = 'peer-connect-failed', id = first()) => emit('error', {code, ...ctx(id), message: code}),
   }

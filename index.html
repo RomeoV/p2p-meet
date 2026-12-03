@@ -31,8 +31,20 @@
       <button id="mic">Mute</button>
       <button id="cam">Camera off</button>
       <button id="copy2">Copy link</button>
+      <button id="more" popovertarget="menu" aria-label="More options">⋯</button>
       <button id="leave" class="danger">Leave</button>
     </nav>
+    <div id="menu" popover>
+      <button id="rename">Change name</button>
+      <button id="hide-self" aria-pressed="false">Hide self view</button>
+    </div>
+    <dialog id="rename-dialog">
+      <form method="dialog">
+        <label for="new-name">Your name</label>
+        <input id="new-name" maxlength="40" required autocomplete="name">
+        <div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">Save</button></div>
+      </form>
+    </dialog>
   </section>
 </body>
 </html>
